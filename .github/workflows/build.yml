@@ -1,0 +1,41 @@
+name: Build deb (armv7, iOS 10)
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      THEOS: /home/runner/theos
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cai cong cu
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential fakeroot rsync curl perl git xz-utils unzip zip libxml2 dpkg-dev
+          sudo apt-get install -y ldid libtinfo5 || true
+      - name: Cai Theos va toolchain
+        run: |
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/toolchain"
+          curl -sL https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain.tar.xz | tar -xJf - -C "$THEOS/toolchain/"
+          git clone --depth=1 https://github.com/theos/sdks.git /tmp/sdks
+          mkdir -p "$THEOS/sdks"
+          cp -R /tmp/sdks/*.sdk "$THEOS/sdks/"
+          ls "$THEOS/sdks"
+      - name: Chon SDK (10.x den 12.x, con armv7)
+        run: |
+          SDK=$(ls "$THEOS/sdks" | grep -oE '[0-9]+\.[0-9]+' | sort -V | awk '$1>=10 && $1<13' | head -1)
+          if [ -z "$SDK" ]; then echo "Khong tim thay SDK 10-12 trong theos/sdks"; exit 1; fi
+          echo "Dung SDK $SDK"
+          echo "SDKVERSION=$SDK" >> "$GITHUB_ENV"
+      - name: Build
+        run: make package FINALPACKAGE=1
+      - name: Kiem tra kien truc
+        run: |
+          mkdir x && dpkg-deb -x packages/*.deb x
+          file x/Applications/GiaiToanAI.app/GiaiToanAI || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GiaiToanAI-deb
+          path: packages/*.deb
