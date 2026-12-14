@@ -1,0 +1,9 @@
+Package: com.giaitoan.ai
+Name: Giải toán AI
+Version: 2.0
+Architecture: iphoneos-arm
+Description: Trợ lý giải toán AI (căn bậc hai, phân số) dùng Google Gemini API
+Depends: firmware (>= 10.0)
+Maintainer: Giai Toan AI
+Author: Giai Toan AI
+Section: Utilities

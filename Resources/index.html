@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Giải toán AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Giải toán AI">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.10.2/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/0.8.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.10.2/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.10.2/contrib/auto-render.min.js"></script>
+<style>
+html,body{height:100%;margin:0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#faf9f5;color:#1f1e1d;font:16px/1.65 Georgia,"Times New Roman",serif;display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column;-webkit-text-size-adjust:100%}
+header{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #e8e6dc}
+header h1{font-size:18px;font-weight:normal;margin:0}
+button{font:inherit;cursor:pointer}
+.ghost{background:none;border:1px solid #e8e6dc;color:#73726c;border-radius:8px;padding:5px 10px;font:14px -apple-system,Helvetica,sans-serif;margin-left:6px}
+#chat{-webkit-flex:1;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 14px}
+.wrap{max-width:760px;margin:0 auto}
+.msg{margin-bottom:20px}
+.msg.user{text-align:right}
+.msg.user .bubble{background:#f0eee6;border-radius:14px;padding:10px 14px;display:inline-block;max-width:100%;white-space:pre-wrap;text-align:left}
+.msg.user img{max-width:200px;border-radius:10px;display:block;margin:0 0 8px auto}
+.msg.ai .bubble{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.msg.ai .bubble p{margin:.5em 0}
+.tools{margin-top:6px}
+.tools .ghost{margin-left:0}
+.empty{text-align:center;color:#73726c;margin-top:8vh}
+.empty h2{font-weight:normal;color:#1f1e1d}
+.chips button{background:#fff;border:1px solid #e8e6dc;color:#1f1e1d;border-radius:999px;padding:7px 14px;margin:5px;font:14px -apple-system,Helvetica,sans-serif}
+.composer{padding:0 12px 12px}
+.box{max-width:760px;margin:0 auto;background:#fff;border:1px solid #e8e6dc;border-radius:18px;padding:10px 12px}
+textarea{width:100%;border:0;outline:0;resize:none;background:none;color:#1f1e1d;font:16px/1.5 -apple-system,Helvetica,sans-serif;max-height:160px;display:block}
+.row{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:space-between;justify-content:space-between}
+.icon{background:none;border:0;color:#73726c;font-size:22px;padding:4px 8px}
+.send{background:#c96442;color:#fff;border:0;border-radius:10px;padding:7px 16px;font:15px -apple-system,Helvetica,sans-serif}
+.send:disabled{opacity:.5}
+#preview .thumb{position:relative;display:inline-block;margin:0 8px 8px 0}
+#preview img{height:56px;border-radius:8px;border:1px solid #e8e6dc}
+#preview .x{position:absolute;top:-6px;right:-6px;background:#1f1e1d;color:#fff;border:0;border-radius:50%;width:20px;height:20px;font-size:13px;line-height:20px;padding:0}
+#modal{display:none;position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.4);z-index:9;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+#modal.on{display:-webkit-flex;display:flex}
+#modal .card{background:#fff;border-radius:14px;padding:18px;width:90%;max-width:420px;font:15px -apple-system,Helvetica,sans-serif}
+#modal input{width:100%;padding:9px;margin:6px 0 12px;border:1px solid #e8e6dc;border-radius:8px;font:16px -apple-system,Helvetica,sans-serif}
+.note{color:#73726c;margin:0 0 12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Giải toán AI</h1>
+  <div><button class="ghost" id="newChat">Mới</button><button class="ghost" id="settings">Cài đặt API</button></div>
+</header>
+<div id="chat"><div class="wrap" id="list"></div></div>
+<div class="composer">
+  <div class="box">
+    <div id="preview"></div>
+    <textarea id="input" rows="1" placeholder="Nhập bài toán, ví dụ: Rút gọn √72"></textarea>
+    <div class="row">
+      <div><button class="icon" id="attach">&#128206;</button><input type="file" id="file" accept="image/*" style="display:none"></div>
+      <button class="send" id="send">Gửi</button>
+    </div>
+  </div>
+</div>
+<div id="modal"><div class="card">
+  <label>Google API key (Gemini)<input id="key" type="password" placeholder="AIza..."></label>
+  <label>Model<input id="model" value="gemini-2.5-flash"></label>
+  <p class="note">Key chỉ lưu trong trình duyệt của máy này. Lấy key miễn phí tại aistudio.google.com/apikey.</p>
+  <button class="send" id="saveCfg">Lưu</button>
+</div></div>
+<script>
+(function(){
+var $=function(id){return document.getElementById(id)};
+var SYSTEM="Bạn là gia sư toán tiếng Việt. Chuyên giải căn bậc hai, phân số và các phép tính liên quan. Giải từng bước rõ ràng, rút gọn kết quả về dạng tối giản, và ghi công thức bằng LaTeX ($...$ hoặc $$...$$). Nếu có ảnh, hãy đọc đề trong ảnh rồi giải.";
+var history=[],images=[],busy=false,started=false;
+function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+
+$('key').value=get('gkey')||'';$('model').value=get('gmodel')||'gemini-2.5-flash';
+$('settings').onclick=function(){$('modal').className='on'};
+$('saveCfg').onclick=function(){put('gkey',$('key').value.replace(/\s/g,''));put('gmodel',$('model').value.replace(/\s/g,''));$('modal').className=''};
+
+function showEmpty(){
+  started=false;
+  var ex=['Rút gọn √72','Tính 3/4 + 5/6','So sánh √5 và 9/4','Trục căn thức 1/(√3−1)'],h='';
+  for(var i=0;i<ex.length;i++)h+='<button>'+ex[i]+'</button>';
+  $('list').innerHTML='<div class="empty"><h2>Bạn muốn giải bài toán nào?</h2><p>Nhập đề hoặc đính kèm ảnh chụp bài tập.</p><div class="chips">'+h+'</div></div>';
+  var bs=$('list').getElementsByTagName('button');
+  for(var j=0;j<bs.length;j++)bs[j].onclick=function(){$('input').value=this.textContent;send()};
+}
+showEmpty();
+$('newChat').onclick=function(){history=[];showEmpty()};
+
+function render(el,text){
+  el.innerHTML=marked(text);
+  try{renderMathInElement(el,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],throwOnError:false})}catch(e){}
+}
+function addMsg(role,text,imgs){
+  if(!started){$('list').innerHTML='';started=true}
+  var m=document.createElement('div');m.className='msg '+role;
+  var h='';(imgs||[]).forEach(function(i){h+='<img src="data:'+i.mime+';base64,'+i.data+'">'});
+  m.innerHTML=h+'<div class="bubble"></div>';
+  var b=m.querySelector('.bubble');
+  if(role==='user')b.textContent=text;
+  $('list').appendChild(m);$('chat').scrollTop=1e9;
+  return {m:m,b:b};
+}
+function copyText(t,btn){
+  var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.top='0';a.style.opacity='0';
+  document.body.appendChild(a);a.contentEditable=true;a.readOnly=false;
+  var r=document.createRange();r.selectNodeContents(a);var s=window.getSelection();s.removeAllRanges();s.addRange(r);
+  a.setSelectionRange(0,999999);
+  var ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  document.body.removeChild(a);
+  btn.textContent=ok?'Đã sao chép':'Không sao chép được';
+  setTimeout(function(){btn.textContent='Sao chép'},1500);
+}
+function addCopy(m,text){
+  var t=document.createElement('div');t.className='tools';
+  var c=document.createElement('button');c.className='ghost';c.textContent='Sao chép';
+  c.onclick=function(){copyText(text,c)};
+  t.appendChild(c);m.appendChild(t);
+}
+function drawPreview(){
+  $('preview').innerHTML='';
+  images.forEach(function(im,i){
+    var d=document.createElement('div');d.className='thumb';
+    d.innerHTML='<img src="data:'+im.mime+';base64,'+im.data+'"><button class="x">×</button>';
+    d.querySelector('.x').onclick=function(){images.splice(i,1);drawPreview()};
+    $('preview').appendChild(d);
+  });
+}
+// Thu nhỏ ảnh để iPad 4 (1GB RAM) không bị đầy bộ nhớ
+function addFile(f){
+  if(!f||f.type.indexOf('image/')!==0)return;
+  var r=new FileReader();
+  r.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var max=1400,w=img.width,h=img.height,k=Math.min(1,max/Math.max(w,h));
+      var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      images=[{mime:'image/jpeg',data:c.toDataURL('image/jpeg',0.85).split(',')[1]}];
+      drawPreview();
+    };
+    img.src=r.result;
+  };
+  r.readAsDataURL(f);
+}
+$('attach').onclick=function(){$('file').click()};
+$('file').onchange=function(e){addFile(e.target.files[0]);e.target.value=''};
+$('input').addEventListener('input',function(){this.style.height='auto';this.style.height=this.scrollHeight+'px'});
+$('send').onclick=send;
+
+function send(){
+  if(busy)return;
+  var text=$('input').value.replace(/^\s+|\s+$/g,'');
+  if(!text&&!images.length)return;
+  var key=get('gkey');
+  if(!key){$('modal').className='on';return}
+  var imgs=images.slice();
+  addMsg('user',text,imgs);
+  var parts=imgs.map(function(i){return {inline_data:{mime_type:i.mime,data:i.data}}});
+  parts.push({text:text||'Hãy giải bài toán trong ảnh.'});
+  history.push({role:'user',parts:parts});
+  $('input').value='';$('input').style.height='auto';images=[];drawPreview();
+  busy=true;$('send').disabled=true;
+  var ai=addMsg('ai','');ai.b.textContent='Đang giải...';
+  var model=get('gmodel')||'gemini-2.5-flash';
+  var xhr=new XMLHttpRequest();
+  xhr.open('POST','https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent?key='+encodeURIComponent(key));
+  xhr.setRequestHeader('Content-Type','application/json');
+  xhr.timeout=90000;
+  function fail(msg){
+    history.pop();
+    ai.b.textContent='Không gửi được: '+msg+'. Kiểm tra API key trong "Cài đặt API" rồi thử lại.';
+    done();
+  }
+  function done(){busy=false;$('send').disabled=false;$('chat').scrollTop=1e9}
+  xhr.onerror=function(){fail('lỗi mạng')};
+  xhr.ontimeout=function(){fail('quá thời gian chờ')};
+  xhr.onload=function(){
+    var data;try{data=JSON.parse(xhr.responseText)}catch(e){return fail('phản hồi không hợp lệ')}
+    if(xhr.status<200||xhr.status>=300)return fail((data.error&&data.error.message)||('lỗi '+xhr.status));
+    var out='';
+    try{(data.candidates[0].content.parts||[]).forEach(function(p){out+=p.text||''})}catch(e){}
+    if(!out)out='Không nhận được câu trả lời.';
+    history.push({role:'model',parts:[{text:out}]});
+    render(ai.b,out);addCopy(ai.m,out);done();
+  };
+  xhr.send(JSON.stringify({systemInstruction:{parts:[{text:SYSTEM}]},contents:history}));
+}
+})();
+</script>
+</body>
+</html>
